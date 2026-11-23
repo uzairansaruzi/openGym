@@ -18,10 +18,16 @@ live only on `mine`.
    Opening the upstream PR is public: ask Uzair first.
 2. A change only for this fork: commit it on `mine` with "Fork-only" in the message body.
 
-Fork-only commits on `mine` today: "Personal signing" (team `6GYD9C9N6R`, bundle ID
-`com.uzairansar.opengym`, App Group `group.com.uzairansar.opengym` in the Xcode project,
-`App.entitlements`, `Info.plist` `BAAppGroupID` and `WorkoutActivity.swift` `OpenGymGroup.id`)
-and the commit adding this file. Neither may reach an upstream PR.
+Fork-only commits on `mine` today:
+- "Personal signing": team `6GYD9C9N6R`, bundle ID `com.uzairansar.opengym`, App Group
+  `group.com.uzairansar.opengym` in the Xcode project, `App.entitlements`, `Info.plist`
+  `BAAppGroupID` and `WorkoutActivity.swift` `OpenGymGroup.id`.
+- "Watch app signing": the same IDs for the Apple Watch app, in `ios/ci/add-watch-app.rb`
+  (`com.uzairansar.opengym.watchkitapp`), `Watch/Info.plist` `WKCompanionAppBundleIdentifier`,
+  `Watch/WidgetState.swift` and both watch entitlements files.
+- The commit adding this file.
+
+None may reach an upstream PR.
 
 ## Syncing with upstream
 
@@ -42,14 +48,32 @@ phone ("Uzair's iPhone Duo") paired to this Mac:
 
 ```bash
 cd frontend && npm run build:mobile
+# The Apple Watch app is not in the committed project: upstream adds it at build time. The script
+# needs CocoaPods' xcodeproj gem, hence GEM_HOME.
+GEM_HOME="$(brew --prefix cocoapods)/libexec" ruby ios/ci/add-watch-app.rb
 cd ios/App && xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug \
-  -destination 'id=<udid>' -allowProvisioningUpdates -allowProvisioningDeviceRegistration build
+  -destination 'id=<udid>' -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
+  DEVELOPMENT_TEAM=6GYD9C9N6R build
 xcrun devicectl device install app --device <udid> <DerivedData>/Build/Products/Debug-iphoneos/App.app
 xcrun devicectl device process launch --terminate-existing --device <udid> com.uzairansar.opengym
+# Undo what add-watch-app.rb generated.
+git checkout App.xcodeproj/project.pbxproj && rm -r App.xcodeproj/xcshareddata
 ```
 
-`xcrun devicectl list devices` gives the UDID. Done when devicectl prints "App installed" and
-"Launched application". It installs beside the App Store openGym, with its own data.
+`xcrun devicectl list devices` gives the UDID. `DEVELOPMENT_TEAM` on the command line signs the
+two watch targets the script adds. Done when devicectl prints "App installed" and "Launched
+application". It installs beside the App Store openGym, with its own data. The watch app comes
+with it: it installs on the watch by itself, or from the Watch app on the phone (My Watch,
+Available Apps). The App Store openGym's watch app only talks to the App Store phone app.
+
+The watch App IDs need the App Group assigned once in the developer account: `xcodebuild` turns
+the capability on but cannot pick the group, and fails with "Provisioning profile ... doesn't
+match the entitlements file's value for the com.apple.security.application-groups entitlement".
+After running the script, open `App.xcworkspace` in Xcode. For `OpenGymWatch` and then
+`OpenGymWatchWidgets`, go to Signing & Capabilities, choose the team, and under App Groups tick
+`group.com.uzairansar.opengym`. Then build from the command line as above. If it still fails,
+delete the two `watchkitapp` profiles in `~/Library/Developer/Xcode/UserData/Provisioning
+Profiles` so Xcode makes new ones.
 
 ## Gotchas
 
