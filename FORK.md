@@ -66,7 +66,8 @@ application". It installs beside the App Store openGym, with its own data. The w
 with it: it installs on the watch by itself, or from the Watch app on the phone (My Watch,
 Available Apps). The App Store openGym's watch app only talks to the App Store phone app.
 
-The watch App IDs need the App Group assigned once in the developer account: `xcodebuild` turns
+The watch App IDs need the App Group assigned once in the developer account (done on
+2026-11-23; redo it only if the error below comes back): `xcodebuild` turns
 the capability on but cannot pick the group, and fails with "Provisioning profile ... doesn't
 match the entitlements file's value for the com.apple.security.application-groups entitlement".
 After running the script, open `App.xcworkspace` in Xcode. For `OpenGymWatch` and then
